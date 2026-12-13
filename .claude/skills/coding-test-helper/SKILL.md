@@ -6,7 +6,9 @@ description: >-
   compares re-solves with past solutions, writes the problem note (.md) in the repo's format, and commits/pushes on request.
   Use this skill whenever the user pastes solution code, a problem link (school.programmers.co.kr / acmicpc.net),
   says things like "뭐가 문제일까", "시간초과", "힌트 줘", "정리 파일 만들어줘", "재풀이", "오늘 푼 문제",
-  asks for problem recommendations, or asks how to run/debug a Baekjoon solution locally — even if they don't say "skill".
+  asks for problem recommendations, asks how to run/debug a Baekjoon solution locally,
+  or asks to write up a Python library / function / concept used in coding tests
+  (e.g. "bisect 정리해줘", "itertools 함수 정리", "heapq 사용법 정리해줘", "라이브러리 정리") — even if they don't say "skill".
 ---
 
 # 코딩테스트 도우미
@@ -110,6 +112,7 @@ description: >-
   - 단계별로: 처음 코드 → 수정 → 최종. 각 단계의 실패 원인과 바뀐 점을 적는다.
   - 대화에서 실제로 확인한 사실만 쓴다 (테스트 결과, 측정 시간). 채점 결과는 사용자가 말해 준 대로 쓴다.
   - 예시 추적 표나 그림은 직접 계산해서 맞는지 확인한 뒤 넣는다.
+- 문제에서 쓴 라이브러리의 정리 노트(`CodingTest/라이브러리정리/`)가 있으면 "관련 정리" 링크를 단다. 파일명의 공백은 `%20`, 괄호는 `%28` `%29`로 인코딩한다.
 
 ## 6. 커밋과 푸시
 
@@ -141,3 +144,33 @@ description: >-
   ```
 - 최근 푼 문제와 **같은 틀 / 새로운 틀**로 묶어 표로 추천하고, 추천 순서를 한 줄로 제시한다.
 - 난이도(레벨·티어)는 알고 있는 기준이라 다를 수 있다고 밝힌다.
+
+## 9. 라이브러리·함수·지식 정리
+
+사용자가 코딩테스트에서 쓰는 라이브러리, 함수, 문법 지식을 정리해 달라고 하면 문제 정리와 **별도 폴더**에 노트를 만든다.
+예: "bisect 정리해줘", "heapq 사용법", "itertools 함수들 정리", "제너레이터 표현식 정리".
+
+- 위치: `CodingTest/라이브러리정리/`
+  - 알고리즘 개념(투포인터, BFS 등)은 기존 `CodingTest/개념정리/`에 두고, **파이썬 모듈·함수·문법**은 이 폴더에 둔다. 애매하면 사용자에게 한 줄로 묻는다.
+- 파일명: 모듈 이름 그대로 `<모듈>.md` (예: `bisect.md`, `heapq.md`, `itertools.md`). 모듈이 아닌 문법은 짧은 한글 이름 (예: `제너레이터_표현식.md`).
+  - 이미 같은 모듈 노트가 있으면 새로 만들지 말고 **그 노트에 섹션을 추가**한다.
+- 템플릿: `references/library-note-template.md`. 참고 예: `CodingTest/라이브러리정리/bisect.md`.
+- 내용 원칙:
+  - 함수 목록 → 인자 → 반환값 → 자주 쓰는 패턴 → 함정 → 비슷한 도구와 비교 → 이 문제에 적용 → 쓴 문제 표 순서.
+  - **예시 코드와 출력값은 전부 직접 실행해서 확인한 뒤** 넣는다. 파이썬 버전을 노트 맨 위에 적는다. 버전 제한이 있는 인자(예: `bisect`의 `key`는 3.10+)는 표에 적는다.
+  - 성능 비교를 넣을 때는 직접 잰 시간만 쓴다.
+  - 정리 계기가 된 문제가 있으면 "이 문제에 적용" 섹션과 "쓴 문제" 표에 그 문제 정리 파일 링크를 단다.
+- 목록: 같은 폴더의 `README.md` 표에 한 줄 추가한다 (라이브러리 / 정리 링크 / 핵심 한 줄 / 처음 정리한 문제).
+- 양방향 링크: 문제 정리 파일의 "결론 및 배운 점"에 `관련 정리: [<모듈> 정리](<상대 경로>)`를 단다.
+- 노트를 만들거나 옮긴 뒤에는 저장소의 `.md` 상대 링크가 모두 실제 파일로 이어지는지 확인한다.
+  ```bash
+  python3 - <<'PY'
+  import re, os, urllib.parse, glob
+  for n in glob.glob("CodingTest/**/*.md", recursive=True):
+      for link in re.findall(r"\]\((\.(?:[^()\s]|\([^()\s]*\))+)\)", open(n, encoding="utf-8").read()):
+          p = os.path.normpath(os.path.join(os.path.dirname(n), urllib.parse.unquote(link)))
+          if not os.path.exists(p): print("BROKEN", n, link)
+  PY
+  ```
+- 커밋 메시지: 문제와 같이 올리면 기존 형식 뒤에 `, <모듈> 정리`를 붙이고, 노트만 올리면 `MMDD <모듈> 정리`.
+
