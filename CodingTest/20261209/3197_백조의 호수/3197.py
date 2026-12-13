@@ -1,107 +1,64 @@
-"""
-백조 2마리
-치즈 업그레이드 문제
-
-백조 위치 찾기 ->
-    1.백조 만날 수 있는지 확인하기 <-> 2.호수 얼음 녹이기
-
-1. 백조 만날 수 있는지 확인하기
-    백조 한마리에서 부터 bfs 하기
-    백조 만남 -> True
-    백조 못만남-> False
-2. 모든 호수 순회하면서 아직 확인못한 물 에서부터 BFS 돌기
-        BFS
-            얼음테두리 표시하기
-3. 모든 호수 순회하면서 얼음 테두리 표시한 부분 물로 변경하기
-     이때 녹인 얼음만 다시 재방문가능하도록 표시하기.
-
-
-"""
 dx = [0,-1,0,1]
 dy = [1,0,-1,0]
 import sys
 from collections import deque
 def main():
-    global R,C
-    global swans
-
     input = sys.stdin.readline
-
     R,C = map(int, input().split())
     lake = [list(input().strip()) for _ in range(R)]
 
-    swans = list()
-
+    swans = []
+    water = deque()                     # 오늘 녹일 얼음을 찾을 출발점(호수의 물 테두리)
     for y in range(R):
         for x in range(C):
+            if lake[y][x] != 'X':
+                water.append((x,y))
             if lake[y][x] == 'L':
-                 swans.append((x,y))
+                swans.append((x,y))
+
+    (sx, sy), (tx, ty) = swans
+    swan_visited = [[False]*C for _ in range(R)]
+    swan_visited[sy][sx] = True
+    swan_q = deque([(sx, sy)])
     day = 0
-    sx, sy = swans[0]
-    melt_visited = [[False]*C for _ in range(R)]
 
-    ## 1.백조 만날 수 있는지 확인하기
-    def check_meet(sx, sy):
-
-        queue = deque([(sx, sy)])
-        visited = [[False]*C for _ in range(R)]
-        visited[sy][sx] = True
-        while queue:
-            x,y = queue.popleft()
-
+    ## 1. 백조 이동: 막힌 얼음은 내일 큐에 보관
+    def check_meet():
+        nonlocal swan_q
+        # 다음날 탐색할 위치 큐
+        next_q = deque()
+        while swan_q:
+            x, y = swan_q.popleft()
+            if (x, y) == (tx, ty):
+                return True
             for d in range(4):
                 nx, ny = x+dx[d], y+dy[d]
-                if 0 <= nx < C and 0 <= ny < R:
-                    if lake[ny][nx] == 'L' and not visited[ny][nx]:
-                        return True
-                    elif lake[ny][nx] == '.' and not visited[ny][nx]:
-                        queue.append((nx,ny))
-                        visited[ny][nx] = True
-
+                if 0 <= nx < C and 0 <= ny < R and not swan_visited[ny][nx]:
+                    swan_visited[ny][nx] = True
+                    if lake[ny][nx] == 'X':
+                        next_q.append((nx, ny))   # 오늘 밤 녹으면 내일 여기서 출발
+                    else:
+                        swan_q.append((nx, ny))
+        # 큐 스왑
+        swan_q = next_q
         return False
 
+    ## 2. 얼음 녹이기: 어제 녹은 칸(물 테두리)에서만 확인
+    def melt():
+        nonlocal water
+        next_water = deque()
+        while water:
+            x, y = water.popleft()
+            for d in range(4):
+                nx, ny = x+dx[d], y+dy[d]
+                if 0 <= nx < C and 0 <= ny < R and lake[ny][nx] == 'X':
+                    lake[ny][nx] = '.'
+                    next_water.append((nx, ny))
+        water = next_water
 
-
-    while not check_meet(sx, sy):
-
-        ## 2. 호수 얼음 녹이기
-
-
-        melt_ice = deque()
-        ## 녹일 얼음 테두리 표시하기
-        def sign_melt_ice(sx, sy):
-            queue = deque([(sx, sy)])
-            melt_visited[sy][sx] = True
-
-            while queue:
-                x,y = queue.popleft()
-
-                for d in range(4):
-                    nx, ny = x+dx[d], y+dy[d]
-                    if 0 <= nx < C and 0 <= ny < R:
-                        if lake[ny][nx] == 'L' and not melt_visited[ny][nx]:
-                            queue.append((nx,ny))
-                            melt_visited[ny][nx] = True
-                        elif lake[ny][nx] == '.' and not melt_visited[ny][nx]:
-                            queue.append((nx,ny))
-                            melt_visited[ny][nx] = True
-                        elif lake[ny][nx] == 'X' and not melt_visited[ny][nx]:
-                            melt_ice.append((nx, ny))
-                            melt_visited[ny][nx] = True
-
-        ## 2. 호수 순회 얼음표시
-        for y in range(R):
-            for x in range(C):
-                if (lake[y][x] == '.' or lake[y][x] == 'L') and not melt_visited[y][x]:
-                    sign_melt_ice(x, y)
-
-        ## 3. 얼음 녹이기
-        while melt_ice:
-            x, y = melt_ice.popleft()
-            lake[y][x] = '.'
-            melt_visited[y][x] = False
-        day+=1
-
+    while not check_meet():
+        melt()
+        day += 1
     print(day)
 
 main()
